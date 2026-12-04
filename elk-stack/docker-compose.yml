@@ -1,29 +1,47 @@
+# docker execute : docker-compose up -d
+# docker stop : docker-compose down
+
+# Docker Compose version select
 version: '3'
+
+# define service(containers)
 services:
+  # 1. Elasticsearch
   elasticsearch:
+    # Elastic official image
+    # Version 7.17.0
     image: docker.elastic.co/elasticsearch/elasticsearch:7.17.0
     container_name: elasticsearch
+    # 컨테이너 내부 환경 변수 설정
     environment:
+      # 단일 노드로 실행 (클러스터 구성 x)
       - discovery.type=single-node
+      # JVM 힙 메모리 크리 설정 (1GB)
       - ES_JAVA_OPTS=-Xms1g -Xmx1g
+    # 호스트포트 : 컨테이터 포트
     ports:
       - "9200:9200"
+    # 공통 네트워크 연결
     networks:
       - elk
 
+  # 2. Kibana
   kibana:
     image: docker.elastic.co/kibana/kibana:7.17.0
     container_name: kibana
     ports:
       - "5601:5601"
+    # Kibana가 Elasticsearch가 켜진 후에 실행되도록 의존성 설정
     depends_on:
       - elasticsearch
     networks:
       - elk
 
+  # 3. Logstash
   logstash:
     image: docker.elastic.co/logstash/logstash:7.17.0
     container_name: logstash
+    # 호스트의 logstash.conf 파일을 컨테이너 내부 파이프라인 위치에 마운트
     volumes:
       - ./logstash/logstash.conf:/usr/share/logstash/pipeline/logstash.conf
     ports:
@@ -35,4 +53,6 @@ services:
 
 networks:
   elk:
+    # 기본 브리지 네트워크 사용
+    # 브리지네트워크 : 같은 호스트 내 컨테이너들끼리 통신할 수 있게 해주는 가상의 내부 네트워크
     driver: bridge
